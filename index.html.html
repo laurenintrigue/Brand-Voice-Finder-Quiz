@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brand Voice Finder</title>
+<style>
+  :root{
+    --green:#2f5c3a; --green-dk:#22432b; --green-lt:#e8f0e9;
+    --gold:#c8a04a; --ink:#1e2620; --muted:#61705f; --line:#d8e0d9;
+    --bg:#f6f8f5; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:var(--bg); line-height:1.55;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:32px 20px 80px}
+  header.top{text-align:center; margin-bottom:24px}
+  header.top .kicker{letter-spacing:.14em; text-transform:uppercase; font-size:12px; color:var(--gold); font-weight:700}
+  header.top h1{font-size:30px; margin:6px 0 4px; color:var(--green-dk)}
+  header.top p{color:var(--muted); margin:0; font-size:15px}
+  .bar{height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin:22px 0 6px}
+  .bar > i{display:block; height:100%; background:linear-gradient(90deg,var(--green),var(--gold)); width:0; transition:width .3s ease}
+  .barlabel{font-size:12px; color:var(--muted); text-align:right}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:26px 24px; box-shadow:0 2px 10px rgba(31,55,35,.05)}
+  .qnum{font-size:12px; color:var(--gold); font-weight:700; letter-spacing:.08em; text-transform:uppercase}
+  .qtext{font-size:20px; font-weight:650; margin:6px 0 18px; color:var(--green-dk)}
+  .opts{display:flex; flex-direction:column; gap:11px}
+  .opt{
+    text-align:left; border:1.5px solid var(--line); background:#fff; border-radius:12px;
+    padding:14px 16px; font-size:15.5px; cursor:pointer; transition:all .15s; color:var(--ink);
+  }
+  .opt:hover{border-color:var(--green); background:var(--green-lt)}
+  .opt.sel{border-color:var(--green); background:var(--green-lt); box-shadow:inset 0 0 0 1px var(--green)}
+  .opt.sel::after{content:"✓"; float:right; color:var(--green); font-weight:800}
+  .opt b{display:block; font-weight:600}
+  .opt small{display:block; color:var(--muted); font-size:13px; margin-top:3px}
+  .audcard{border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:8px 0; background:#fbfdfb}
+  .audcard b{color:var(--green-dk)}
+  .audcard small{display:block; color:var(--muted); font-size:13.5px; margin-top:3px}
+  .nav{display:flex; justify-content:space-between; align-items:center; margin-top:20px}
+  .btn{border:none; border-radius:10px; padding:11px 20px; font-size:15px; font-weight:600; cursor:pointer}
+  .btn.ghost{background:transparent; color:var(--muted)}
+  .btn.ghost:hover{color:var(--green)}
+  .btn.solid{background:var(--green); color:#fff}
+  .btn.solid:hover{background:var(--green-dk)}
+  .btn:disabled{opacity:.4; cursor:default}
+  .hidden{display:none}
+
+  /* result */
+  .archetype{text-align:center; padding:8px 0 4px}
+  .archetype .tag{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:700}
+  .archetype h2{font-size:30px; margin:6px 0; color:var(--green-dk)}
+  .archetype .desc{color:var(--muted); max-width:520px; margin:0 auto; font-size:15.5px}
+  .dims{margin:26px 0}
+  .dim{margin:12px 0}
+  .dim .row{display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:4px}
+  .dim .row b{color:var(--ink); font-weight:600}
+  .track{height:9px; background:var(--line); border-radius:99px; position:relative}
+  .track > i{position:absolute; top:-3px; width:15px; height:15px; border-radius:50%; background:var(--green); border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transform:translateX(-50%); transition:left .5s}
+  h3.sec{color:var(--green-dk); font-size:17px; margin:26px 0 10px; border-bottom:2px solid var(--green-lt); padding-bottom:6px}
+  ul.rules{margin:0; padding-left:20px}
+  ul.rules li{margin:6px 0; font-size:15px}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:6px}
+  .chip{background:var(--green-lt); color:var(--green-dk); border-radius:99px; padding:5px 12px; font-size:13px; font-weight:600}
+  .chip.no{background:#f6e9e9; color:#8a3a3a}
+  .ex{background:var(--green-lt); border-left:3px solid var(--green); border-radius:0 8px 8px 0; padding:10px 14px; margin:8px 0; font-size:15px; font-style:italic; color:var(--ink)}
+  .specbox{position:relative; margin-top:12px}
+  textarea.spec{width:100%; height:280px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; line-height:1.5; border:1px solid var(--line); border-radius:12px; padding:16px; background:#fbfdfb; color:var(--ink); resize:vertical}
+  .copybtn{position:absolute; top:10px; right:10px; background:var(--green); color:#fff; border:none; border-radius:8px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer}
+  .copybtn:hover{background:var(--green-dk)}
+  .actions{display:flex; gap:10px; justify-content:center; margin-top:26px; flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="kicker">Brand Voice Finder</div>
+    <h1>Find your brand voice</h1>
+    <p>Five quick questions, plus who you're talking to. We'll define one consistent brand voice — the same across every platform and every service — and hand you a spec you can paste straight into your content prompts.</p>
+  </header>
+
+  <div class="bar"><i id="progbar"></i></div>
+  <div class="barlabel" id="proglabel"></div>
+
+  <div id="quiz" class="card"></div>
+  <div class="nav">
+    <button class="btn ghost" id="backbtn">&larr; Back</button>
+    <span></span>
+  </div>
+
+  <div id="result" class="hidden"></div>
+</div>
+
+<script>
+/* ---------- Dimensions ---------- */
+// order: Formality, Warmth, Energy, Playfulness, Authority, Complexity
+const DIMS = [
+  {key:"formality", label:"Formality", low:"Casual", high:"Formal"},
+  {key:"warmth",    label:"Warmth",    low:"Reserved", high:"Warm"},
+  {key:"energy",    label:"Energy",    low:"Calm", high:"Bold"},
+  {key:"play",      label:"Playfulness", low:"Serious", high:"Playful"},
+  {key:"authority", label:"Authority", low:"Peer", high:"Expert"},
+  {key:"complexity",label:"Complexity", low:"Plain-spoken", high:"Sophisticated"},
+];
+
+/* ---------- Archetypes (target vectors 0-100) ---------- */
+const ARCHETYPES = [
+  {name:"The Trusted Neighbor", tag:"Warm • Local • Down-to-earth",
+   desc:"Approachable and friendly, like the reliable pro next door. Great for residential maintenance and building loyal, long-term relationships.",
+   v:{formality:30,warmth:85,energy:45,play:60,authority:40,complexity:25},
+   favor:["your yard","we've got you","neighborhood","peace of mind","happy to help","local"],
+   avoid:["utilize","pursuant to","best-in-class","synergy"],
+   ex:["Your yard's in good hands — we'll keep it looking sharp all season.",
+       "Got a soggy corner that won't drain? We've seen it a hundred times, and we can fix it.",
+       "Consider us your neighborhood crew: friendly, on time, and honest about what your yard needs."]},
+
+  {name:"The Master Craftsman", tag:"Refined • Expert • Meticulous",
+   desc:"Precise, knowledgeable, and quietly confident. Ideal for high-end landscape design and construction where craftsmanship is the selling point.",
+   v:{formality:70,warmth:45,energy:45,play:25,authority:85,complexity:80},
+   favor:["craftsmanship","precision","engineered","enduring","detail","materials"],
+   avoid:["cheap","quick fix","lol","stuff"],
+   ex:["Every joint, grade, and drainage line is engineered to last for decades, not seasons.",
+       "We select materials for how they'll age — a patio should look better in ten years, not worn out.",
+       "True craftsmanship shows in the details most people never notice, but always feel."]},
+
+  {name:"The Reliable Pro", tag:"Straightforward • Dependable • No-nonsense",
+   desc:"Clear, businesslike, and dependable. Best for commercial contracts and maintenance where clients value consistency and getting it done.",
+   v:{formality:55,warmth:45,energy:40,play:20,authority:80,complexity:40},
+   favor:["on schedule","dependable","scope of work","clear pricing","done right","consistent"],
+   avoid:["amazing","game-changer","obviously"],
+   ex:["We show up on schedule, do the work to spec, and keep you informed every step.",
+       "Clear scope, clear pricing, no surprises — that's how we run every commercial account.",
+       "Your property gets the same reliable service, week in and week out."]},
+
+  {name:"The Bold Innovator", tag:"Energetic • Confident • Modern",
+   desc:"Dynamic and forward-looking with real momentum. Suits modern design, pools, and standout transformation projects.",
+   v:{formality:45,warmth:60,energy:85,play:65,authority:70,complexity:55},
+   favor:["transform","reimagine","stunning","standout","bring it to life","wow"],
+   avoid:["basic","standard","adequate","pursuant to"],
+   ex:["Ready to transform that backyard into the space you actually want to live in? Let's do it.",
+       "This isn't just a pool — it's the centerpiece your whole outdoor space is built around.",
+       "Bold design, flawless execution: we bring ambitious outdoor visions to life."]},
+
+  {name:"The Refined Aesthete", tag:"Elegant • Aspirational • Sophisticated",
+   desc:"Polished and evocative, selling beauty and lifestyle. Perfect for luxury residential design and premium pool projects.",
+   v:{formality:85,warmth:40,energy:50,play:25,authority:75,complexity:90},
+   favor:["curated","elevate","sanctuary","bespoke","timeless","effortless elegance"],
+   avoid:["cheap","deal","lol","stuff","guys"],
+   ex:["A landscape should feel like a natural extension of the home — curated, calm, and timeless.",
+       "We design outdoor sanctuaries: spaces of effortless elegance made for the way you live.",
+       "Every element is chosen to elevate the setting, from the stonework to the softest evening light."]},
+
+  {name:"The Down-to-Earth Expert", tag:"Knowledgeable • Warm • Practical",
+   desc:"Expertise without the ego — teaches and reassures in plain terms. Great for tree care, supply, and earning trust through know-how.",
+   v:{formality:35,warmth:75,energy:50,play:50,authority:75,complexity:40},
+   favor:["here's the thing","what we'd recommend","healthy","the right way","let's take a look","honestly"],
+   avoid:["synergy","leverage","bespoke","pursuant to"],
+   ex:["Here's the thing about that maple — a proper prune now saves you a big problem in a few years.",
+       "We'll walk you through what your trees actually need, in plain language, no upsell.",
+       "Good soil is 90% of a healthy yard. Let us show you what the right mix looks like."]},
+];
+
+/* ---------- Target audiences (context only — voice stays identical for all) ---------- */
+const AUDIENCES = [
+  {name:"Everyday homeowners", profile:"Residential homeowners wanting an attractive, low-hassle yard. They value curb appeal, trust, clear communication, and fair pricing. Emphasize convenience, pride of home, and dependable results."},
+  {name:"Luxury / high-end homeowners", profile:"Affluent homeowners investing in premium outdoor living. They value design, craftsmanship, exclusivity, and lasting quality over price. Emphasize elevated aesthetics, bespoke detail, and a sense of arrival."},
+  {name:"Commercial property managers", profile:"Managers of offices, retail, or multi-unit properties. They value reliability, professionalism, ROI, minimal disruption, and clear contracts. Emphasize consistency, accountability, and protecting property value."},
+  {name:"HOAs & community associations", profile:"Boards overseeing shared community grounds on a budget. They value consistency, fairness, proactive communication, and staying on budget. Emphasize dependability, transparency, and community pride."},
+  {name:"Real estate & developers", profile:"Agents and developers preparing properties to sell or lease. They value speed, curb appeal that lifts value, and smooth coordination. Emphasize fast turnaround, strong first impressions, and ROI at sale."},
+  {name:"Local businesses & retail", profile:"Small business and storefront owners wanting inviting exteriors. They value affordable curb appeal, foot traffic, and a professional look. Emphasize attracting customers and standing out locally."},
+];
+
+/* ---------- Scoring questions ---------- */
+/* 5 questions, 7 options each, each touching multiple dimensions; deltas roughly -2..+2 */
+const QUESTIONS = [
+  {q:"Which tagline feels most like your brand?",
+   opts:[
+    {t:"“Your yard, in good hands.”", d:{warmth:2,formality:-1,complexity:-1,authority:-1}},
+    {t:"“Landscapes crafted to perfection.”", d:{complexity:2,formality:2,authority:1,play:-1}},
+    {t:"“We show up. We get it done.”", d:{authority:2,energy:1,play:-1,complexity:-1,warmth:-1}},
+    {t:"“Reimagine your outdoors.”", d:{energy:2,play:1,formality:-1,warmth:1}},
+    {t:"“Timeless landscapes, effortlessly elegant.”", d:{complexity:2,formality:2,play:-1,warmth:-1}},
+    {t:"“Healthy yards, honest advice.”", d:{warmth:1,authority:1,complexity:-1,play:1}},
+    {t:"“Beautiful outdoor spaces, made simple.”", d:{warmth:1,formality:-1,complexity:-1}},
+  ]},
+  {q:"A new lead reaches out. Your ideal reply opens with:",
+   opts:[
+    {t:"“Hey there! Thanks so much for reaching out.”", d:{warmth:2,formality:-2,play:2}},
+    {t:"“Thank you for your inquiry. We look forward to discussing your project.”", d:{formality:2,warmth:-1,play:-1,authority:1}},
+    {t:"“Got it — we’ll be in touch within one business day.”", d:{authority:1,energy:-1,complexity:-1,formality:1,warmth:-1}},
+    {t:"“Great news: your outdoor transformation starts here.”", d:{energy:2,play:1,warmth:1}},
+    {t:"“Thank you for considering us — we’d be delighted to bring your vision to life.”", d:{formality:2,complexity:1,warmth:1,play:-1}},
+    {t:"“Thanks for reaching out! Let’s take a look at what your yard needs.”", d:{warmth:1,authority:1,play:1,formality:-1}},
+    {t:"“Hi! Happy to help — what are you looking to get done?”", d:{warmth:1,formality:-1,play:1}},
+  ]},
+  {q:"How do you want to sound about pricing and value?",
+   opts:[
+    {t:"Straightforward and transparent — no surprises.", d:{authority:1,complexity:-1,formality:1,warmth:1}},
+    {t:"Premium and worth every penny.", d:{complexity:2,formality:1,authority:1,play:-1}},
+    {t:"Friendly and flexible.", d:{warmth:2,formality:-1,play:1}},
+    {t:"Confident and no-nonsense.", d:{authority:2,energy:1,play:-1,warmth:-1}},
+    {t:"An investment in lasting beauty and quality.", d:{complexity:2,formality:2,authority:1,warmth:-1}},
+    {t:"Fair value, explained clearly.", d:{warmth:1,authority:1,complexity:-1}},
+    {t:"Great value — with a bit of fun.", d:{energy:1,play:2,warmth:1}},
+  ]},
+  {q:"How technical and detailed should your content be?",
+   opts:[
+    {t:"Keep it simple — plain language, no jargon.", d:{complexity:-2,authority:-1,warmth:1}},
+    {t:"Educate with the right terms and show expertise.", d:{complexity:1,authority:2,formality:1}},
+    {t:"Rich, evocative, descriptive language.", d:{complexity:2,formality:1,energy:1}},
+    {t:"Approachable but knowledgeable.", d:{warmth:1,authority:1,play:1}},
+    {t:"Polished and refined — every word considered.", d:{complexity:2,formality:2,play:-1,warmth:-1}},
+    {t:"Direct and to the point.", d:{complexity:-1,authority:1,play:-1,energy:-1,warmth:-1}},
+    {t:"Fun and full of personality.", d:{play:2,energy:1,warmth:1,formality:-1}},
+  ]},
+  {q:"Your brand’s personality is closest to:",
+   opts:[
+    {t:"The friendly neighbor sharing seasonal tips.", d:{warmth:2,play:1,formality:-1,authority:-1}},
+    {t:"The seasoned expert people trust.", d:{authority:2,energy:-1,formality:1}},
+    {t:"The design authority showcasing stunning work.", d:{complexity:2,formality:1,authority:1}},
+    {t:"The energetic team hyping every project.", d:{energy:2,play:2,warmth:1}},
+    {t:"The refined, elegant tastemaker.", d:{complexity:2,formality:2,warmth:-1,play:-1}},
+    {t:"The dependable pro who always delivers.", d:{authority:2,formality:1,play:-1,energy:-1,warmth:-1}},
+    {t:"The knowledgeable guide who keeps it real.", d:{warmth:1,authority:1,complexity:-1,play:1}},
+  ]},
+];
+
+/* ---------- State ---------- */
+const totalSteps = QUESTIONS.length + 1; // +1 for the audience step
+let step = 0;
+const answers = {}; // index -> chosen
+const selectedAudiences = new Set();
+
+const quiz = document.getElementById("quiz");
+const backbtn = document.getElementById("backbtn");
+const progbar = document.getElementById("progbar");
+const proglabel = document.getElementById("proglabel");
+
+function render(){
+  const pct = Math.round((step)/(totalSteps)*100);
+  progbar.style.width = pct + "%";
+  proglabel.textContent = "Step " + Math.min(step+1,totalSteps) + " of " + totalSteps;
+  backbtn.disabled = step === 0;
+
+  if(step < QUESTIONS.length){
+    const qi = step;
+    const Q = QUESTIONS[qi];
+    quiz.innerHTML = '<div class="qnum">Question '+(qi+1)+'</div><div class="qtext">'+Q.q+'</div>'+
+      '<div class="opts">'+Q.opts.map((o,i)=>'<button class="opt" data-i="'+i+'">'+o.t+'</button>').join("")+'</div>';
+    quiz.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      answers[qi]=+b.dataset.i; step++; render();
+    });
+  } else {
+    // Audience step (multi-select)
+    quiz.innerHTML = '<div class="qnum">Last step</div>'+
+      '<div class="qtext">Who does this brand talk to? Select all that apply.</div>'+
+      '<div class="opts">'+AUDIENCES.map((a,i)=>
+        '<button class="opt aud'+(selectedAudiences.has(i)?" sel":"")+'" data-i="'+i+'"><b>'+a.name+'</b><small>'+a.profile+'</small></button>').join("")+'</div>'+
+      '<div style="margin-top:18px;text-align:right"><button class="btn solid" id="finishbtn"'+(selectedAudiences.size?"":" disabled")+'>See my brand voice &rarr;</button></div>';
+    quiz.querySelectorAll(".opt.aud").forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.i;
+      if(selectedAudiences.has(i)) selectedAudiences.delete(i); else selectedAudiences.add(i);
+      render();
+    });
+    const fb=document.getElementById("finishbtn");
+    if(fb) fb.onclick=()=>{ if(selectedAudiences.size) showResult(); };
+  }
+}
+backbtn.onclick=()=>{ if(step>0){ step--; render(); } };
+
+/* ---------- Scoring ---------- */
+function computeScores(){
+  const raw={formality:0,warmth:0,energy:0,play:0,authority:0,complexity:0};
+  QUESTIONS.forEach((Q,qi)=>{
+    const choice=answers[qi]; if(choice==null) return;
+    const d=Q.opts[choice].d;
+    for(const k in d) raw[k]+=d[k];
+  });
+  const norm={};
+  for(const k in raw){ norm[k]=Math.max(0,Math.min(100, Math.round(50+raw[k]*6))); }
+  return norm;
+}
+function matchArchetype(norm){
+  let best=null,bestDist=Infinity;
+  ARCHETYPES.forEach(a=>{
+    let s=0; for(const k in a.v){ const diff=norm[k]-a.v[k]; s+=diff*diff; }
+    const dist=Math.sqrt(s);
+    if(dist<bestDist){bestDist=dist;best=a;}
+  });
+  return best;
+}
+function bandOf(v){ return v>=62?"high":(v<=38?"low":"med"); }
+
+/* dimension-driven rules */
+function rulesFor(norm){
+  const R=[];
+  const b=k=>bandOf(norm[k]);
+  R.push(b("formality")==="high"?"Write in a polished, professional register with complete sentences; avoid slang."
+        :b("formality")==="low"?"Write casually and conversationally — use contractions and everyday phrasing, like talking to a neighbor."
+        :"Keep a balanced register — professional but relaxed.");
+  R.push(b("warmth")==="high"?"Lead with warmth and empathy; speak directly to “you” and make the reader feel cared for."
+        :b("warmth")==="low"?"Keep warmth understated and composed — businesslike rather than effusive."
+        :"Be friendly but measured.");
+  R.push(b("energy")==="high"?"Use active, dynamic language and momentum; shorter, punchier sentences."
+        :b("energy")==="low"?"Keep a calm, steady, reassuring pace."
+        :"Keep an even, confident pace.");
+  R.push(b("play")==="high"?"A light, tasteful touch of humor and personality is welcome."
+        :b("play")==="low"?"Stay earnest and straightforward — skip jokes and wordplay."
+        :"Personality is fine in small doses; don’t force jokes.");
+  R.push(b("authority")==="high"?"Write from expertise — make confident, definitive statements and give clear recommendations."
+        :b("authority")==="low"?"Stay approachable and collaborative rather than authoritative."
+        :"Sound knowledgeable without lecturing.");
+  R.push(b("complexity")==="high"?"Rich, descriptive, sophisticated vocabulary is on-brand; industry terms are welcome."
+        :b("complexity")==="low"?"Use plain language and short words — no jargon."
+        :"Explain clearly; introduce technical terms only when they add value.");
+  if(bandOf(norm.formality)==="high" || bandOf(norm.play)==="low"){
+    R.push("Avoid exclamation points and emoji; let the words carry the tone.");
+  } else if(bandOf(norm.energy)==="high" && bandOf(norm.play)==="high"){
+    R.push("Exclamation points are fine in moderation; the occasional on-brand emoji is okay.");
+  }
+  return R;
+}
+
+function showResult(){
+  progbar.style.width="100%";
+  proglabel.textContent="Complete";
+  quiz.classList.add("hidden");
+  document.querySelector(".nav").classList.add("hidden");
+
+  const norm=computeScores();
+  const A=matchArchetype(norm);
+  const rules=rulesFor(norm);
+  const auds=[...selectedAudiences].map(i=>AUDIENCES[i]);
+
+  const dimsHtml=DIMS.map(d=>{
+    const v=norm[d.key];
+    return '<div class="dim">'+
+      '<div class="row"><span>'+d.low+'</span><b>'+d.label+'</b><span>'+d.high+'</span></div>'+
+      '<div class="track"><i style="left:'+v+'%"></i></div>'+
+    '</div>';
+  }).join("");
+
+  const bandLbl=k=>{const v=norm[k];return v>=62?"high":v<=38?"low":"medium";};
+  const dimLines=DIMS.map(d=>"- "+d.label+": "+norm[d.key]+"/100 ("+bandLbl(d.key)+") — leans "+(norm[d.key]>=50?d.high:d.low)).join("\n");
+  const spec=
+"BRAND VOICE PROFILE — "+A.name+"\n"+
+"Use this one voice consistently across ALL platforms and ALL service lines.\n\n"+
+"WHO THIS VOICE IS:\n"+A.desc+"\n\n"+
+"VOICE DIMENSIONS:\n"+dimLines+"\n\n"+
+"WRITING RULES:\n"+rules.map(r=>"- "+r).join("\n")+"\n\n"+
+"WORDS & PHRASES TO FAVOR:\n"+A.favor.join(", ")+"\n\n"+
+"WORDS & PHRASES TO AVOID:\n"+A.avoid.join(", ")+"\n\n"+
+"MATCH THIS TONE (examples):\n"+A.ex.map(e=>'- "'+e+'"').join("\n")+"\n\n"+
+"TARGET AUDIENCE(S) — keep the voice identical; tailor the message to whoever the piece is for:\n"+auds.map(a=>"- "+a.name+": "+a.profile).join("\n")+"\n\n"+
+"INSTRUCTION: Write all content for this client in the voice described above. Follow the writing rules, favor the on-brand vocabulary, avoid the listed words, and match the tone of the examples. Keep the voice consistent across every platform and service line; adjust only the emphasis and message to suit the relevant target audience.";
+
+  const res=document.getElementById("result");
+  res.classList.remove("hidden");
+  res.innerHTML=
+    '<div class="card">'+
+      '<div class="archetype">'+
+        '<div class="tag">Your brand voice match</div>'+
+        '<h2>'+A.name+'</h2>'+
+        '<div class="tag" style="color:var(--muted);letter-spacing:.04em">'+A.tag+'</div>'+
+        '<p class="desc" style="margin-top:10px">'+A.desc+'</p>'+
+      '</div>'+
+      '<h3 class="sec">Your voice dimensions</h3>'+
+      '<div class="dims">'+dimsHtml+'</div>'+
+      '<h3 class="sec">Writing rules</h3>'+
+      '<ul class="rules">'+rules.map(r=>'<li>'+r+'</li>').join("")+'</ul>'+
+      '<h3 class="sec">Vocabulary</h3>'+
+      '<div><small style="color:var(--muted)">Favor</small><div class="chips">'+A.favor.map(w=>'<span class="chip">'+w+'</span>').join("")+'</div></div>'+
+      '<div style="margin-top:10px"><small style="color:var(--muted)">Avoid</small><div class="chips">'+A.avoid.map(w=>'<span class="chip no">'+w+'</span>').join("")+'</div></div>'+
+      '<h3 class="sec">Sound like this</h3>'+
+      A.ex.map(e=>'<div class="ex">'+e+'</div>').join("")+
+      '<h3 class="sec">Target audience'+(auds.length>1?"s":"")+'</h3>'+
+      '<p style="color:var(--muted);font-size:14px;margin:0 0 8px">Same voice for all — tailor the message to whoever the content is for.</p>'+
+      auds.map(a=>'<div class="audcard"><b>'+a.name+'</b><small>'+a.profile+'</small></div>').join("")+
+      '<h3 class="sec">Paste this into your content prompts</h3>'+
+      '<div class="specbox">'+
+        '<button class="copybtn" id="copybtn">Copy</button>'+
+        '<textarea class="spec" id="spectext" readonly>'+spec.replace(/</g,"&lt;")+'</textarea>'+
+      '</div>'+
+      '<div class="actions">'+
+        '<button class="btn solid" id="restart">Take it again</button>'+
+      '</div>'+
+    '</div>';
+
+  document.getElementById("copybtn").onclick=()=>{
+    const ta=document.getElementById("spectext");
+    ta.select(); document.execCommand("copy");
+    const b=document.getElementById("copybtn"); b.textContent="Copied!";
+    setTimeout(()=>b.textContent="Copy",1500);
+  };
+  document.getElementById("restart").onclick=()=>{
+    step=0; for(const k in answers) delete answers[k]; selectedAudiences.clear();
+    res.classList.add("hidden"); quiz.classList.remove("hidden");
+    document.querySelector(".nav").classList.remove("hidden"); render();
+  };
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+render();
+</script>
+</body>
+</html>
